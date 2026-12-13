@@ -1,0 +1,9 @@
+version: "5.6"
+services:
+  node-app:
+    build:
+      context: ./backend
+      target: production
+    environment:
+      - NODE_ENV=production
+    command: npm start

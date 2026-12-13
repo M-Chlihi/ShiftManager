@@ -1,0 +1,11 @@
+node_modules
+.git
+npm-debug.log
+Dockerfile
+.dockerignore
+.env*
+tests
+/.coverage
+jest.config.js
+eslint.config.js
+docker-compose.test.yml
