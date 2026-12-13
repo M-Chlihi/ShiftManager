@@ -13,59 +13,12 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend-lint:
-    name: Backend lint
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-
-      - run: npm ci
-      - run: npm run lint
-
-  backend-test:
-    name: Backend test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: backend
-
-    # MongoDB  job
-    services:
-      mongo:
-        image: mongo:7.0
-        ports:
-          - 27018:27017
-        options: >-
-          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-
-    env:
-      MONGO_URI_TEST: mongodb://127.0.0.1:27018/shift-manager-test
-
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-
-      - run: npm ci
-      - run: npm test
+  backend:
+    name: Backend
+    uses: ./.github/workflows/backend-ci.yml
+    with:
+      node-version: "24"
+      mongo-versions: '["7.0", "8.0"]'
 
   frontend:
     name: Frontend lint and build
@@ -89,7 +42,7 @@ jobs:
 
   docker:
     name: Docker (${{ matrix.service }})
-    needs: [backend-lint, backend-test, frontend]
+    needs: [backend, frontend]
     runs-on: ubuntu-latest
     timeout-minutes: 20
 
@@ -128,8 +81,48 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
+      - name: Smoke test backend image
+        if: >-
+          matrix.service == 'backend' &&
+          github.event.pull_request.head.repo.fork != true &&
+          github.actor != 'dependabot[bot]'
+        env:
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+        run: |
+          docker network create ci-net
+          docker run -d --name db --network ci-net mongo:7.0
+          docker run -d --name redis --network ci-net redis:7
+
+          echo "Waiting for MongoDB..."
+          for i in $(seq 1 30); do
+            docker exec db mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' >/dev/null 2>&1 && break
+            sleep 2
+          done
+
+          docker run -d --name api --network ci-net -p 5000:5000 \
+            -e PORT=5000 \
+            -e MONGO_URI=mongodb://db:27017/smoke \
+            -e CLIENT_URL=http://localhost \
+            -e JWT_SECRET \
+            -e REDIS_HOST=redis \
+            -e REDIS_PORT=6379 \
+            backend:ci
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5000/health; then
+              echo
+              echo "Smoke test passed"
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Smoke test failed. Container logs:"
+          docker logs api
+          exit 1
+
       - name: Scan image with Trivy
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ matrix.service }}:ci
           severity: CRITICAL,HIGH
