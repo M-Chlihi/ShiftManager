@@ -29,7 +29,7 @@ async function startdbRedis() {
   await redisClient.connect();
 }
 startdbRedis();
-
+// this comment from locascipher
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`);
