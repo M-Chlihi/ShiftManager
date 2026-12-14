@@ -1,0 +1,9 @@
+- @M-Chlihi
+
+/backend/ @M-Chlihi @SECOND_ACCOUNT_OR_FRIEND
+/frontend/ @M-Chlihi @SECOND_ACCOUNT_OR_FRIEND
+
+# Anything that changes how code is built, shipped or released needs the owner
+
+/.github/\*@M-Chlihi \*\*/Dockerfile @M-Chlihi
+/docker-compose\*.yml @M-Chlihi
