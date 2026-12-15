@@ -1,9 +1,9 @@
-* @M-Chlihi
+*                       @M-Chlihi @cipherlocas
 
-/backend/ @M-Chlihi @cipherlocas
-/frontend/ @M-Chlihi @cipherlocas
 
-# Anything that changes how code is built, shipped or released needs the owner
+/backend/               @M-Chlihi @cipherlocas
+/frontend/              @M-Chlihi @cipherlocas
 
-/.github/\*@M-Chlihi \*\*/Dockerfile @M-Chlihi
-/docker-compose\*.yml @M-Chlihi
+/.github/               @M-Chlihi @cipherlocas
+**/Dockerfile           @M-Chlihi @cipherlocas
+/docker-compose*.yml    @M-Chlihi @cipherlocas
