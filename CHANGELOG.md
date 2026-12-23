@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.1](https://github.com/M-Chlihi/ShiftManager/compare/v1.0.0...v1.0.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* dependabot_release ([903d548](https://github.com/M-Chlihi/ShiftManager/commit/903d5481b640cd3b0b42f05a8dd6f7e6a3d5b3d4))
+
 ## 1.0.0 (2026-12-15)
 
 
