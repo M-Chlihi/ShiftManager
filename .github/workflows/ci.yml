@@ -5,14 +5,17 @@ on:
   push:
     branches: [main]
 
+# Least privilege by default: jobs can only read the repository.
 permissions:
   contents: read
 
+# A new push to the same branch/PR cancels the older, now useless run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  # Reusable workflow: lint + tests on two MongoDB versions.
   backend:
     name: Backend
     uses: ./.github/workflows/backend-ci.yml
@@ -69,6 +72,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.service }}
           cache-to: type=gha,mode=max,scope=${{ matrix.service }}
 
+      # Skipped where GitHub hands out no secrets: fork PRs and Dependabot PRs.
       - name: Smoke test backend image
         if: >-
           matrix.service == 'backend' &&
@@ -78,6 +82,7 @@ jobs:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
         run: bash .github/scripts/smoke-backend.sh backend:ci
 
+      # Report-only until the repository variable TRIVY_EXIT_CODE is set to 1.
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
