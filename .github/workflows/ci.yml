@@ -63,7 +63,7 @@ jobs:
       - uses: docker/setup-buildx-action@v3
 
       - name: Build image (stays on the runner)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./${{ matrix.service }}
           load: true
@@ -131,7 +131,7 @@ jobs:
 
       - id: build
         name: Build and push (once)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ./${{ matrix.service }}
           push: true
