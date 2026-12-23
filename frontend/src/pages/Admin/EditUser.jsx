@@ -17,20 +17,21 @@ const EditUser = () => {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
-
   const getUserInfo = async () => {
     setLoading(true);
     try {
       const response = await axiosInstance.get(
         API_PATH.USERS.GET_USER_BY_ID(id),
       );
+
       if (response.data) {
         const user = response.data;
-        setName(user.name);
-        setEmail(user.email);
-        setTeam(user.team);
-        setWorkType(user.workType);
-        setIsActive(user.isActive);
+
+        setName(user.user.name);
+        setEmail(user.user.email);
+        setTeam(user.user.team);
+        setWorkType(user.user.workType);
+        setIsActive(user.user.isActive);
       }
     } catch (error) {
       toast.error("Fehler beim Abrufen des Benutzers:", error);
