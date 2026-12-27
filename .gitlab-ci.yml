@@ -1,6 +1,5 @@
 #Lint and test 
 #Frontend and build validation on merge requests
-#Publish to the GitLab registry
 #Scan smoke test and promote by digest
 #SBOM provenance and release
 workflow:
@@ -10,7 +9,7 @@ workflow:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
-stages: [verify]
+stages: [verify , build]
 
 variables: 
    NODE_IMAGE: node:26.15.1-alpine 
@@ -87,3 +86,34 @@ frontend-verify:
   script:
     - npm run lint
     - npm run build
+
+#Publish to the GitLab registry
+
+.docker-validate:
+  stage: build
+  image: docker:29
+  services: [docker:29-dind]
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+  interruptible: true
+  timeout: 20 minutes
+
+backend-image:
+  extends: .docker-validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [backend/**/*, .gitlab-ci.yml, .github/scripts/smoke-backend.sh]
+  script:
+    - apk add --no-cache bash curl
+    - docker build --pull -t backend:ci ./backend
+    - export JWT_SECRET="$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"
+    - SMOKE_HOST=docker bash .github/scripts/smoke-backend.sh backend:ci
+
+frontend-image:
+  extends: .docker-validate
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes: [frontend/**/*, .gitlab-ci.yml]
+  script:
+    - docker build --pull -t frontend:ci ./frontend
+  
