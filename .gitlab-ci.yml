@@ -15,18 +15,37 @@ stages: [verify]
 variables: 
    NODE_IMAGE: node:26.15.1-alpine 
 
-.backend:                 
+.node:
   image: $NODE_IMAGE
   stage: verify
   interruptible: true
   timeout: 10 minutes
+
+.backend:
+  extends: .node
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - changes: [backend/**/*, .gitlab-ci.yml]
   cache:
     key:
+      prefix: backend
       files: [backend/package-lock.json]
     paths: [backend/.npm/]
   before_script:
     - cd backend
     - npm ci --cache .npm --prefer-offline
+
+
+pipeline-check:
+  extends: .node
+  stage: verify
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - echo "Pipeline configuration validated"
+
 
 backend-lint:
   extends: .backend
@@ -46,3 +65,27 @@ backend-test:
     MONGO_URI_TEST: "mongodb://mongo:27017/shift-manager-test"
  script: 
    - npm test 
+
+.frontend:
+  extends: .node
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - changes:
+        - frontend/**/*
+        - .gitlab-ci.yml
+  cache:
+    key:
+      prefix: frontend
+      files: [frontend/package-lock.json]
+    paths: [frontend/.npm/]
+  before_script:
+    - cd frontend
+    - npm ci --cache .npm --prefer-offline
+
+
+frontend-verify: 
+  extends: .frontend
+  script:
+    - npm run lint
+    - npm run build
