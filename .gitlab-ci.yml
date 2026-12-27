@@ -1,0 +1,48 @@
+#Lint and test 
+#Frontend and build validation on merge requests
+#Publish to the GitLab registry
+#Scan smoke test and promote by digest
+#SBOM provenance and release
+workflow:
+  auto_cancel:
+    on_new_commit: interruptible
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages: [verify]
+
+variables: 
+   NODE_IMAGE: node:26.15.1-alpine 
+
+.backend:                 
+  image: $NODE_IMAGE
+  stage: verify
+  interruptible: true
+  timeout: 10 minutes
+  cache:
+    key:
+      files: [backend/package-lock.json]
+    paths: [backend/.npm/]
+  before_script:
+    - cd backend
+    - npm ci --cache .npm --prefer-offline
+
+backend-lint:
+  extends: .backend
+  script:
+    - npm run lint
+
+backend-test: 
+ extends: .backend 
+ parallel: 
+     matrix: 
+      - MONGO_VERSION: ["7.0", "8.0"]
+ services: 
+    - name: mongo:$MONGO_VERSION
+      alias: mongo
+
+ variables: 
+    MONGO_URI_TEST: "mongodb://mongo:27017/shift-manager-test"
+ script: 
+   - npm test 
