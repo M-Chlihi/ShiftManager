@@ -1,9 +1,8 @@
-version: "5.6"
 services:
   node-app:
-    build: 
-       context: ./backend
-       target: development
+    build:
+      context: ./backend
+      target: development
     volumes:
       - ./backend/:/app/:ro
       - /app/node_modules
