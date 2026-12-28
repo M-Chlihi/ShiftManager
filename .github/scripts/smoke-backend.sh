@@ -27,7 +27,7 @@ docker run -d --name api --network ci-net -p 5000:5000 \
   "$IMAGE" >/dev/null
 
 for _ in $(seq 1 30); do
-  if curl -fsS http://localhost:5000/health; then
+    if curl -fsS "http://${SMOKE_HOST:-localhost}:5000/health"; then
     echo
     echo "Smoke test passed"
     exit 0
